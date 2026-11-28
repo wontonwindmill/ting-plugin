@@ -87,6 +87,8 @@ async function call(server, method, route, { code, body, headers = {} } = {}) {
     throw new Problem(`Couldn't reach the Ting pack service at ${server}. Check your connection, and try again.`)
   }
   const data = await res.json().catch(() => ({}))
+  // (A connection that's gone: disconnected in the Studio, or no longer good. Say so, and how to connect again.)
+  if (res.status === 401 && String(code ?? '').startsWith('ting-cc-')) throw new Problem('This computer’s connection to your Ting account isn’t good any more (it was disconnected in the Studio, or has run out): run login to connect again, then studio', { status: 401, reconnect: true })
   if (!res.ok) throw new Problem(data.error ?? `The service said ${res.status}`, { status: res.status, ...data })
   return data
 }

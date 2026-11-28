@@ -20,7 +20,8 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/ting-pack.cjs" login
 
 Tell the person the link and the code it gives: they open it, signed in to the Studio, and allow it. Then run
 `login --wait`, which waits for them (and says when it's connected). It's kept on this computer: next time
-there's nothing to do. (Without connecting, a world opened by its key works too: run `studio` in its folder.)
+there's nothing to do. If `studio` says the connection isn't good any more (it was disconnected in the Studio, or ran
+out), connect again the same way. (Without connecting, a world opened by its key works too: run `studio` in its folder.)
 
 ## 1. Wait for a request
 
