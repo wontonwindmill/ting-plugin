@@ -17,7 +17,13 @@ every line in order, with its id and who says it.
   `kit/writing-packs.md` and `kit/taste.md`.
 - **· notes** are to read over: word budgets (how many new words a day), claims ("our first guest") that may
   no longer be true. Say which matter.
+- **○ before it goes out** are fine while writing, but hold it back from review and publishing: too few words, a
+  choice won in English (with the language covered, the English left, the numbers or the kindest option still pick
+  it: put what decides it in a taught word), 元 said aloud (people say 块), a starter's placeholder.
 - **Guessing:** for each conversation with a bar, how often a player picking at random does well. It must be
   under 20%; if not, the right answers are too easy to spot (see `/ting:write`, "Make it play").
+- **Pieces, day by day:** what each day uses and what it turns on (its main beat), also in `.ting/check.json`
+  (`pieces`). Say where one beat runs three days, or where the world never uses facts, a hand-over, a read or a
+  listen with a note, and which beat would suit that day's story.
 
 If asked to fix them, fix them in `pack.json` and check again until it passes. Don't save unless asked.

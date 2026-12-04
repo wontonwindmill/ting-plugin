@@ -23,6 +23,7 @@ The usual giveaways:
 - **The numbers say it:** the only option with the price that was just mentioned in English.
 - **Kindness says it:** the warm option wins and the others are rude or silly.
 - **Absurd wrong options:** only one option is something a person would say ("The roof." as a room).
+- **The shapes say it:** the word just said (covered, but you can see its shape) is in the right option and in no wrong one: "And I've no ▢." → "A ▢? Sato-san sells them." against "Some ▢, before you go?". Match the shapes as a player would. (A hello said back, or a message passed on, is fine.)
 - **The hints say it:** a nudge, a cue or a coach line holds the right option's words ("Tell him 5,000 is 太多."), or a wrong answer's reply says what to say ("Say 你好.").
 
 Don't report turns you could only win by understanding the language: that's the game working. A turn that's easy because the word was just taught is fine on the day it's taught, if the English alone wouldn't have done it.

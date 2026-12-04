@@ -14,16 +14,19 @@ The world as a script: `.ting/script.md` (the check writes it), every line in st
 
 ## Keep a ledger as you read
 
-Start from the facts sheet. Then note every fact the story states, with its id: names, ages, jobs, relationships; prices, money, counts, rooms; times of day and what's open when; who knows what, and from when; promises, plans and problems raised; what each character wants and how they've changed. Check every later line against it, and against the facts sheet.
+Start from the facts sheet. Then note every fact the story states, with its id: names, ages, jobs, relationships; prices, money, counts, rooms; times of day and what's open when; who knows what, and from when; promises, plans and problems raised; what each character wants and how they've changed. Note too what the player has been handed (and on which grade, where a line is `[only if …]`), and where they are: a taxi trip (a walk `by` taxi with a `map`) takes them to another map, a new day starts at home, and everyone who speaks must be there. Check every later line against it, and against the facts sheet.
 
 ## Report what doesn't add up
 
 - **Contradictions:** a fact stated two ways (lunch boxes 15, then 10, then 15); someone knowing something before they could; a scene that reports what happened "at lunchtime" in the morning; a thing left in a room someone has since slept in; a character introduced twice.
 - **Facts not on the sheet:** a price, room or time the story now relies on that the plan's facts sheet doesn't have. Say what to add.
-- **Threads and setups:** a problem raised and never resolved; a promise never kept; a payoff with no setup ("as you know…" when they don't); a "tomorrow" or "see you next week" on the last day written.
+- **Threads and setups:** a problem raised and never resolved; a promise never kept; a payoff with no setup ("as you know…" when they don't, "Have you got my map?" when no map was handed over, "same as yesterday" when nothing happened yesterday); a "tomorrow" or "see you next week" on the last day written.
+- **Results said where they don't hold:** a line played however a conversation went that says how it went (a summary that names the time the best answer gets, after a talk that can end at another); a hand-over only a good grade earns, talked of on every grade.
+- **Who and where:** a scene whose giver isn't who opens it (the "!" goes over the giver, so the player goes to the wrong person), or someone speaking on a map they aren't on (`check` holds these; report any it misses).
 - **Characters:** acting against who they've been, with no reason given; someone repeating a worry they already got past; a character who vanishes.
 - **The premise:** a line that breaks what the world is about (if the story is that only this workshop can make the tins, nobody says "any factory could make a thousand").
 - **Across days:** the same beat on two days (two check-ins with the same steps and lines), the same fact winning two encounters, choices made early never felt later.
+- **The last guest with a new name:** a guest whose problem is the same type as an earlier guest's (two hungry guests asking where to eat; two check-ins that are a key, a 有/没有 answer, pay and bed). Name both, and say what would make the later one their own (a misheard booking, two wanting one room, a complaint, a guest who speaks only the language, someone who pays the wrong amount). Count it `repeat`.
 
 ## Report
 

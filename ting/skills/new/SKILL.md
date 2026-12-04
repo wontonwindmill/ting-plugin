@@ -8,7 +8,7 @@ argument-hint: [what it's about]
 A world of your own is your own story from Day 0, over one of Ting's settings (the mountain town or the city, in
 Chinese, or the rural village, in Japanese): the setting's map, rooms and props and how it plays, with your own
 town name, people, words and story. Ting's own towns' stories are Ting's: a world never goes inside one of them.
-Starting one makes a starter on the service (playable and passing its checks from the start) and gives it its code.
+Starting one makes a starter on the service (its setup and a host, with no scenes yet: Day 0, the arrival first, is the first thing to write) and gives it its code.
 
 1. **The setting.** Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/ting-pack.cjs" worlds`. Choose by the language
    they're teaching and the place: `chinese` is the mountain town, `chinese` with `--map city` the city,

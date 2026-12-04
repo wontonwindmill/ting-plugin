@@ -21,7 +21,9 @@ node "${CLAUDE_PLUGIN_ROOT}/scripts/ting-pack.cjs" login
 Tell the person the link and the code it gives: they open it, signed in to the Studio, and allow it. Then run
 `login --wait`, which waits for them (and says when it's connected). It's kept on this computer: next time
 there's nothing to do. If `studio` says the connection isn't good any more (it was disconnected in the Studio, or ran
-out), connect again the same way. (Without connecting, a world opened by its key works too: run `studio` in its folder.)
+out), connect again the same way. `studio` says whose worlds it waits for: if that isn't who's signed in to the Studio
+(they've another Ting account, or say nothing arrives), run `login --again` for a new link and code, and have them
+allow it signed in as the right account. (Without connecting, a world opened by its key works too: run `studio` in its folder.)
 
 ## 1. Wait for a request
 
@@ -60,7 +62,8 @@ a scene whose first step is that kind (`blank`: yours to choose). A blank day or
 the brief rules them all.
 
 **What the person keeps.** Anything on the board can carry a setting, `keep`: on the world, a day, a panel, or one
-line of a panel's scene (the panel's `lines`, by `<step id>/<field>/…`). The most specific one wins; unset, a thing
+line of a panel's scene (the panel's `lines`, by `<step id>/<field>/…`, and `title` for the scene's title: one the
+person changed on the board is set `exact`). The most specific one wins; unset, a thing
 follows what's around it (a line its panel, a panel its day, a day the world).
 - `exact`: leave it word for word (older boards say `locked`, and `lockedLines`, for this).
 - `idea`: reword it, keeping what it says and does. Often it's the person's own draft, rough or even pseudo-code
@@ -115,7 +118,8 @@ reading (`read`) change none.
   `level`; a new day carries on from the words the days before it taught (bring them back, then teach new ones).
   Check, then push, after each day, with a progress line. A Chinese world past beginners (`level` 1 or more) is
   written as `/ting:write` says: its lines in English, then `level ./<world id>` writes them in Chinese at its level
-  (it pushes, waits a few minutes, and pulls what it saved: say so with a progress line first). Then the readers go
+  (it pushes, waits a few minutes, and pulls what it saved: say so with a progress line first). A Japanese world
+  (森野) past beginners is written the same way, `level` writing it in Japanese. Then the readers go
   over the day (the line, day and guess readers), and once the build is done, the arc reader over the whole world with the plan's facts sheet
   (keep one in `plan.md`: prices, rooms, times, who knows what, and add to it as you write): fold in what's
   clearly right (a wrong word, a clumsy line) in the scenes you've just written (the person hasn't seen them yet),
@@ -125,10 +129,12 @@ reading (`read`) change none.
   them): name new ones the way the story does (`q_<name>` for a story, `g_<name>` for a guest, `m_day<N>` for a
   morning), never with the world's id. And players are part-way through it: change a day they may have played only
   when the request is about it, and never take a scene away (rename nothing; a release that drops one is refused).
-- **A world just started in the Studio** has placeholders: one arrival scene (`<id>_arrive`, "Off the Train", a line
-  in English from `host`), a town called 小镇 in its `setup`, and the byline "Your name, as you'd like to be credited".
-  Make them the board's: the town's name, its people and its Day 0, from the brief and the board. Where Day 0 has an
-  arrival of its own, take the starter's out: any request may, while it's as the starter left it. The byline is the
+- **A world just started in the Studio** has no scenes, and placeholders: a host called Host, a town called 小镇 in
+  its `setup`, and the byline "Your name, as you'd like to be credited". Make them the board's: the town's name, its
+  people and its Day 0, from the brief and the board. Day 0 starts with the arrival (`<id>_arrive`: the setup's goal
+  is done by it), written like every other scene, at the world's level, and so is what people say when tapped. A
+  world started before 2026-12-01 may still have the old starter arrival ("Off the Train", a line in English): any
+  request may write it over or take it out, while it's as the starter left it, and never build on it. The byline is the
   person's: ask them for it, never make one up. A world with placeholders can't be sent for review
   (`kit/writing-worlds.md` says what a world's `setup` needs).
 - **propose:** fill the board in, and write no scenes (with a `day`: only that day). Every day gets its number (`"day": 0`,
@@ -139,7 +145,8 @@ reading (`read`) change none.
   board's `words`, then choose more at the world's `level` until there are `target.words` (10 to 20 for a first
   world when there's no target), into `storyboard.words`. Days: `target.days` if it's set, else as the length rule
   in `kit/writing-packs.md` has it (3 to 5 new words a day, a day that brings them back after every two that teach
-  them, and one at the end). A new day follows from the days before it: what's happened, who's met, which words are
+  them, and one at the end). Day 0 teaches about 3 of them too, the ones the arrival needs: a greeting only where the
+  story needs one and the player doesn't know it yet. A new day follows from the days before it: what's happened, who's met, which words are
   known. Push.
 - **read:** go over that day (with no `day`: the whole world, each day and across them) and change nothing. Run `check`, then the line reader, the day reader and the guess reader on it (the
   plugin's `ting:line-reader`, `ting:day-reader` and `ting:guess-reader` agents, given the day's scenes from
@@ -157,7 +164,7 @@ reading (`read`) change none.
   nothing else, and nothing kept. A note that starts "Rebuild" asks for the whole day again as one pass: rewrite
   its open scenes together, so it reads as one day, from the person's drafts (`idea`), comments and notes, keeping
   every `exact` line word for word. Check it, have it read, push.
-- **panel:** do that one panel's scene again, as the note asks. Change nothing else. Check, push. (A Chinese world
+- **panel:** do that one panel's scene again, as the note asks. Change nothing else. Check, push. (A Chinese or Japanese world
   past beginners: written in English, then `level ./<world id> --quest <its scene>`.)
 - **ask:** do what the note says, as the person would in a conversation with you. Check, push.
 

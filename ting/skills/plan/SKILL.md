@@ -13,10 +13,18 @@ Work in the world's folder (it has `pack.json`, `kit/` and `.ting/`). If there's
 (`/ting:new`).
 
 **A world of its own** (`"kind": "world"` in `pack.json`, its setting's kit in `kit/setting/`): read
-`kit/writing-worlds.md` first. There's no story before it: the player knows nothing on Day 0, so the word plan starts
-from the first hello, and every person, place and thread is yours. The plan also says: the town's name and why the
+`kit/writing-worlds.md` first. There's no story before it: the player knows nothing past their level on Day 0, so the word plan
+starts from scratch (a greeting only where the story needs one and the player doesn't know it yet), and every person, place and thread is yours. The plan also says: the town's name and why the
 player has come (the notice, the letter, the host), the long goal, which buildings the story uses and what they're
-called, and Day 0 (short: arrive, meet the host, learn why you're here).
+called, and Day 0 (short: arrive, meet the host, learn why you're here, and about 3 words the arrival needs).
+
+**How it opens** (`kit/writing-worlds.md`, "How it starts"): choose a kind of opening and say which in the plan:
+in the middle of a problem (the cart shutting in the rain), a first day at work (straight to the window, a man in
+the queue), a phone call the player listens in on, or with no train in it at all (open where the work is). Not
+"There you are! 你好!" as the first line, and not an older host who needs a helper because the young left for the
+city: give the host a reason of their own. **Day 0 holds a conversation on a bar** with something riding on it (a
+first customer, a price, a guest to calm): a plan without one isn't done. **A short world** (four days or fewer, a
+trial) keeps its opening to a line or two and starts Day 0 on the problem.
 
 ## 1. What it's for
 
@@ -31,7 +39,7 @@ Read before planning (the plan is only as good as this):
   `kit/setting/setting.json` (the sets: where a conversation can happen and what can be handed over),
   `kit/setting/glyphs.md` (the pictures things can have).
 - **The words:** `kit/setting/level-list.json` (what counts as a first-level word); every word the world uses is its
-  own, in its `words`, the first hello too.
+  own, in its `words`.
 - **How a world reads:** the example worlds (`kit/examples/`): their days, their people, how words come in.
 - **What Ting can do:** `kit/writing-packs.md` (shapes and steps, and what each is good for) and
   `kit/quests.schema.json` (every step kind and field).
@@ -54,14 +62,25 @@ The pack in one sentence: what's at stake, and what's different at the end. Then
   choice or a consequence, and what the player must understand in the language to do well. The key is in
   the language, never only in the English.
 - **The pieces** each beat uses, and why that one (a listen-in for something overheard, a read for something
-  written, a conversation on a bar for winning someone over). No beat twice in three days.
+  written, a conversation on a bar for winning someone over). Say each day's **main beat**, what it turns on (a
+  workstation, a free talk, a listen with a note, a read, a sentence to build, a ride, a conversation on a bar), and
+  never the same main beat three days running; across the world, use facts, a hand-over, a read and a listen with a
+  note somewhere. Where days are written already, `/ting:check` lists each one's pieces and main beat ("Pieces, day
+  by day", and `pieces` in `.ting/check.json`): plan the new days against them. In a world for HSK 2 (JLPT N4) and up, an
+  ability (a sentence with a gap, `kit/writing-packs.md`) can be the beat where the player says something whole.
 - **The people** (new or from the world, each with a want), **places**, **papers**, and a short **morning**
-  (a small job, never a tap-through).
+  (a small job, never a tap-through: a decision, something to catch, a job by hand; named for that job). Each
+  **guest** has a problem no other guest that week has (a misheard booking, two wanting one room, a complaint, one
+  who speaks only the language): never the last guest with a new name.
+- **Keepsakes:** a notch that promises something ("A photo from the lake") puts a real thing in the bag (`earned`,
+  `kit/writing-packs.md`). Plan what each one is and who gives it.
 - **Setups and payoffs:** what each day plants and pays off. Leave the world's own threads as they are:
   the pack adds, it never changes what happens in the world.
 - **The facts sheet:** a short **Facts** list the writing and the readers check every line against: prices
   (what each thing costs, and in what words: 块 aloud), rooms (who sleeps where, what's in them), times (what's
-  open when, which train), who knows what and from when, and promises made. The arc reader holds the days to it.
+  open when, which train), who knows what and from when, what's handed over to the player and when (and on which
+  grade, if only a good one earns it), who's on which map (a taxi trip's place, and who's there), and promises made.
+  The arc reader holds the days to it, and so does the story pass the service runs once a build is done.
 - **House rules:** no feuds in town; nobody quizzes the player (a question is real only when the asker doesn't know the answer; a game is fine when it's plainly one); each
   person keeps their own job.
 
@@ -74,9 +93,12 @@ uses that), and the wish, one line. Never plan around a mechanic that isn't ther
 
 1. Write `plan.md`: the assumptions; the one-sentence arc; the word plan (a table, then the totals); each
    day; the facts sheet; the cast, places and papers; the wishes.
-2. Have it read: send the **ting:day-reader** agent the plan with the days before it from the kit, telling it
+2. Check it against the plan's own musts: Day 0 has a conversation on a bar; every day after Day 0 has a morning;
+   no main beat three days running; the opening isn't "There you are!" or the young-left-for-the-city host; every
+   notch that promises a thing has one.
+3. Have it read: send the **ting:day-reader** agent the plan with the days before it from the kit, telling it
    this is a plan, not a script, so it judges the design (a problem, a choice, variety, the key in the
-   language), not the lines.
-3. Fold in what's clearly right. Put the judgement calls to the person as short choices.
-4. Show them the plan in brief (the arc, the days, the words) and ask them to agree or change it. Once they
+   language, the opening), not the lines.
+4. Fold in what's clearly right. Put the judgement calls to the person as short choices.
+5. Show them the plan in brief (the arc, the days, the words) and ask them to agree or change it. Once they
    agree, `/ting:write` builds from it.

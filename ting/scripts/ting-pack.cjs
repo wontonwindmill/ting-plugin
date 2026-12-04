@@ -15,7 +15,7 @@
 //                                            it's empty, else ./<id>)
 //   ting-pack check [folder]                 check what's here and script it (.ting/script.md), saving nothing
 //   ting-pack push [folder]                  save a new version, checked; refused if there's a newer one to pull
-//   ting-pack level [folder] [--quest <id>]  the world's lines written at its level by Ting (who it's for: Chinese,
+//   ting-pack level [folder] [--quest <id>]  the world's lines written at its level by Ting (who it's for: Chinese or Japanese,
 //                                            as a native speaker would say it), on the service: pushes what's here
 //                                            first, waits for it (a few minutes), then pulls the version it saves.
 //                                            Lines already written at the level, and lines you keep exactly, stay
@@ -27,8 +27,9 @@
 //   ting-pack play [folder]                  the latest saved version in Ting Studio, playing beside it in a browser
 //   ting-pack upload [folder] [--invite c]   put a pack that's only here on the service: prints its code
 //   ting-pack code [folder]                  the code, to open the pack somewhere else
-//   ting-pack login [--wait]                 connect Claude Code to your Ting account: a code to allow in the Studio;
-//                                            --wait waits for you to allow it. Then worlds open by their id, no key
+//   ting-pack login [--wait] [--again]       connect Claude Code to your Ting account: a code to allow in the Studio;
+//                                            --wait waits for you to allow it. Then worlds open by their id, no key.
+//                                            --again: connect a different account instead of the one connected here
 //   ting-pack logout                         disconnect it here
 //   ting-pack studio [folder] [--wait <s>]   wait for what the Studio asks (up to 9 minutes; run again to keep waiting):
 //                                            in a world's folder, of that world; anywhere else, connected, of any of
@@ -63,6 +64,10 @@ function writeAccount(data) {
   fs.writeFileSync(accountFile(), JSON.stringify(data, null, 2) + '\n', { mode: 0o600 })
 }
 const tokenFor = server => readAccount()[server.replace(/\/$/, '')]?.token
+/** Whose account Claude Code is connected to here, as the Studio showed them when it was allowed (older ones: unknown). */
+const whoFor = server => readAccount()[server.replace(/\/$/, '')]?.as
+/** Said where it waits: whose worlds, and the way to another account, if that's not who's signed in to the Studio. */
+const SWITCH = 'Signed in to the Studio with a different account? login --again connects that one instead.'
 /** What opens a world from here: its key, if the folder has one, else the account Claude Code is connected to. */
 function authOf(sync) {
   const auth = sync.code ?? tokenFor(sync.server)
@@ -171,7 +176,8 @@ async function studioForAccount(folder, { wait = 540 } = {}) {
     const left = Math.max(1, Math.ceil((until - Date.now()) / 1000))
     ;({ request } = await call(server, 'GET', `/api/requests/next?wait=${Math.min(50, left)}`, { code: token }))
   }
-  if (!request) return { ok: true, waiting: true, say: 'Nothing asked in the Studio yet. Run studio again to keep waiting.' }
+  const who = whoFor(server)
+  if (!request) return { ok: true, waiting: true, as: who, say: `Nothing asked in the Studio yet, for ${who ? `${who}'s worlds` : 'the Ting account connected here'}. Run studio again to keep waiting. (${SWITCH})` }
   const where = path.join(folder, request.pack)
   const opened = await openWith(server, request.pack, where)
   fs.writeFileSync(requestFile(where), JSON.stringify(request, null, 2) + '\n')
@@ -204,8 +210,9 @@ const FIRST = r => (r.askFirst ? '\nBrief the person first: before changing anyt
 
 /** A check, in short, for people. */
 const said = check => (check.ok ? 'Ready to play.' : `Not ready: ${check.problems.length} problem${check.problems.length === 1 ? '' : 's'}`)
-const listed = check => [said(check), ...check.problems.map(p => `  ✗ ${p}`), ...(check.notes ?? []).map(n => `  · ${n}`),
-  ...(check.guessing ?? []).map(g => `  ${g.ok ? '·' : '✗'} ${g.quest}: ${g.reached === false ? "can't be reached" : `guessing at random does well ${g.topPercent}% of the time (under 20%)`}`)].join('\n')
+const listed = check => [said(check), ...check.problems.map(p => `  ✗ ${p}`), ...(check.holds ?? []).map(h => `  ○ before it goes out: ${h}`), ...(check.notes ?? []).map(n => `  · ${n}`),
+  ...(check.guessing ?? []).map(g => `  ${g.ok ? '·' : '✗'} ${g.quest}: ${g.reached === false ? "can't be reached" : `guessing at random does well ${g.topPercent}% of the time (under 20%)`}`),
+  ...(check.pieces?.length ? ['Pieces, day by day (what each day turns on, then everything it uses):', ...check.pieces.map(d => `  Day ${d.day}: ${d.main ?? 'nothing yet'}${d.pieces.length ? ` (${d.pieces.join(', ')})` : ''}`)] : [])].join('\n')
 
 const commands = {
   async worlds({ server = DEFAULT_SERVER } = {}) {
@@ -471,10 +478,13 @@ const commands = {
    * Connects Claude Code to the person's Ting account: a code to enter in the Studio, signed in. With `wait`, waits
    * (up to 9 minutes) for them to allow it, then keeps the account's token on this computer.
    */
-  async login({ server = DEFAULT_SERVER, wait = false } = {}) {
+  async login({ server = DEFAULT_SERVER, wait = false, again = false } = {}) {
     server = server.replace(/\/$/, '')
+    // (Another account instead: the one connected here goes, and a new code's asked for.)
+    if (again && !wait) { const { [server]: _, ...rest } = readAccount(); writeAccount(rest) }
     const all = readAccount(), here = all[server] ?? {}
-    if (here.token && !wait) return { ok: true, connected: true, say: `Claude Code is connected to your Ting account on ${server}. (logout to disconnect it here)` }
+    if (here.token && !wait) return { ok: true, connected: true, as: here.as,
+      say: `Claude Code is connected to ${here.as ? `${here.as}'s Ting account` : 'a Ting account'} on ${server}. ${SWITCH}` }
     if (!wait || !here.pending) {
       const started = await call(server, 'POST', '/api/connect', { body: { name: `Claude Code on ${os.hostname().split('.')[0]}` } })
       writeAccount({ ...all, [server]: { ...here, pending: { device: started.device, code: started.code, expires: Date.now() + started.minutes * 60e3 } } })
@@ -487,8 +497,8 @@ const commands = {
       const r = await call(server, 'GET', `/api/connect/poll?device=${pending.device}`)
       if (r.status === 'allowed') {
         const now = readAccount()
-        writeAccount({ ...now, [server]: { token: r.token, account: r.account, name: r.name } })
-        return { ok: true, connected: true, say: `Connected: Claude Code works on your Ting worlds now, and waits for what you ask in the Studio (studio).` }
+        writeAccount({ ...now, [server]: { token: r.token, account: r.account, name: r.name, ...(r.as ? { as: r.as } : {}) } })
+        return { ok: true, connected: true, as: r.as, say: `Connected${r.as ? ` as ${r.as}` : ''}: Claude Code works on your Ting worlds now, and waits for what you ask in the Studio (studio).` }
       }
       await new Promise(done => setTimeout(done, 3000))
     }
@@ -538,7 +548,7 @@ if (require.main === module) {
     code: () => commands.code(rest[0] ?? '.'),
     studio: () => commands.studio(rest[0] ?? '.', { wait: wait ? Number(wait) : undefined }),
     // (`--wait` on its own: `opt` above takes it as studio's `--wait <seconds>`, so it's read from the command line.)
-    login: () => commands.login({ wait: process.argv.includes('--wait') }),
+    login: () => commands.login({ wait: process.argv.includes('--wait'), again: process.argv.includes('--again') }),
     logout: () => commands.logout(),
     progress: () => commands.progress(rest[0], rest.slice(1).join(' '), folderOpt ?? '.'),
     done: () => commands.done(rest.join(' '), folderOpt ?? '.', { failed: args.includes('--failed') }),
