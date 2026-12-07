@@ -23,7 +23,12 @@ Tell the person the link and the code it gives: they open it, signed in to the S
 there's nothing to do. If `studio` says the connection isn't good any more (it was disconnected in the Studio, or ran
 out), connect again the same way. `studio` says whose worlds it waits for: if that isn't who's signed in to the Studio
 (they've another Ting account, or say nothing arrives), run `login --again` for a new link and code, and have them
-allow it signed in as the right account. (Without connecting, a world opened by its key works too: run `studio` in its folder.)
+allow it signed in as the right account. Worlds belong to accounts: there's no other way in.
+
+**When it's stuck.** If `studio` waits and nothing arrives, or stops with an error, it checks what's in the way by
+itself (the doctor) and says the one thing to fix: tell the person that, in plain words, and fix what you can here
+(connect again with `login`, say to update the plugin). Run `doctor` (same script) yourself whenever something seems
+off; the Studio's setup guide shows what it found too.
 
 ## 1. Wait for a request
 

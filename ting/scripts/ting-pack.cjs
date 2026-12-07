@@ -2,17 +2,18 @@
 // The pack client: a pack's folder kept in step with the Ting pack service, with no git. It needs nothing but
 // Node (18 or later), so it ships on its own in the Claude Code plugin to people who don't have our code. A pack's
 // folder holds the pack (pack.json), the world's kit (kit/: what to read to write for it) and, in .ting/, the
-// service, the pack's code, the version last in step, and the last check and script.
+// service, the pack's id, the version last in step, and the last check and script. Worlds belong to your Ting
+// account: Claude Code connects to it once (login), and opens your worlds by their id.
 //
 //   ting-pack worlds                         the settings a world can be made over
 //   ting-pack kit <world> [folder] [--map <m>]   the setting's kit into a folder, to plan before there's a world
 //                                            (--map: on another of the setting's maps, `city`)
 //   ting-pack new <id> --world <w> [--map <m>] [--title <t>] [--by <name>] [--invite <code>] [folder]   a world of
 //                                            your own over that setting, from its own Day 0 (--map city: on the
-//                                            Chinese setting's city): its code
+//                                            Chinese setting's city), tied to your account
 //   (Ting's own, with TING_ADMIN_KEY: `kit --story` and `new --after <quest>`, scenes laid into a town's own story.)
-//   ting-pack open <id or key> [folder]      a world into a folder: by its id (connected: login), or by its key (here if
-//                                            it's empty, else ./<id>)
+//   ting-pack open [id] [folder]             one of your worlds into a folder (./<id> unless named), by its id;
+//                                            with no id, lists your worlds
 //   ting-pack check [folder]                 check what's here and script it (.ting/script.md), saving nothing
 //   ting-pack push [folder]                  save a new version, checked; refused if there's a newer one to pull
 //   ting-pack level [folder] [--quest <id>]  the world's lines written at its level by Ting (who it's for: Chinese or Japanese,
@@ -25,12 +26,14 @@
 //   ting-pack publish [folder] [--original]  (Ting's key, TING_ADMIN_KEY) publish the version sent for review
 //   ting-pack link [folder]                  a short code to type into the app, to play your drafts on your phone
 //   ting-pack play [folder]                  the latest saved version in Ting Studio, playing beside it in a browser
-//   ting-pack upload [folder] [--invite c]   put a pack that's only here on the service: prints its code
-//   ting-pack code [folder]                  the code, to open the pack somewhere else
+//   ting-pack upload [folder] [--invite c]   put a pack that's only here on the service, as your account's
 //   ting-pack login [--wait] [--again]       connect Claude Code to your Ting account: a code to allow in the Studio;
-//                                            --wait waits for you to allow it. Then worlds open by their id, no key.
+//                                            --wait waits for you to allow it. Then your worlds open by their id.
 //                                            --again: connect a different account instead of the one connected here
 //   ting-pack logout                         disconnect it here
+//   ting-pack doctor                         what's in the way, if anything: Node, the plugin's version, the service,
+//                                            the connection to your account, a cloud session, requests waiting.
+//                                            Says the one thing to fix (and tells the Studio, connected)
 //   ting-pack studio [folder] [--wait <s>]   wait for what the Studio asks (up to 9 minutes; run again to keep waiting):
 //                                            in a world's folder, of that world; anywhere else, connected, of any of
 //                                            yours (each opened into a folder of its own). Then say what to do
@@ -68,12 +71,63 @@ const tokenFor = server => readAccount()[server.replace(/\/$/, '')]?.token
 const whoFor = server => readAccount()[server.replace(/\/$/, '')]?.as
 /** Said where it waits: whose worlds, and the way to another account, if that's not who's signed in to the Studio. */
 const SWITCH = 'Signed in to the Studio with a different account? login --again connects that one instead.'
-/** What opens a world from here: its key, if the folder has one, else the account Claude Code is connected to. */
+/**
+ * What opens a world from here: the account Claude Code is connected to (or, for Ting's own tools, Ting's key,
+ * TING_ADMIN_KEY, sent with every call). Worlds have no codes of their own any more.
+ */
 function authOf(sync) {
-  const auth = sync.code ?? tokenFor(sync.server)
-  if (!auth) throw new Problem('This world was opened with your Ting account, and Claude Code isn\'t connected to it here: run login')
+  const auth = tokenFor(sync.server)
+  if (!auth && !process.env.TING_ADMIN_KEY) throw new Problem(NOT_CONNECTED)
   return auth
 }
+const NOT_CONNECTED = 'Claude Code isn\'t connected to your Ting account here yet: run login, allow it in the Studio, then try again'
+
+/** The plugin's own version (its .claude-plugin/plugin.json), if it can be read. */
+const pluginVersion = () => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, '../.claude-plugin/plugin.json'), 'utf8')).version } catch { return null } }
+/** Whether version `a` (1.2.3) is older than `b`. */
+const older = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) < (y[i] || 0); return false }
+/** Claude Code running in the cloud (claude.ai/code), not on the person's own computer. */
+const inCloud = () => process.env.CLAUDE_CODE_REMOTE === 'true'
+
+/**
+ * What's in the way of working for the Studio, if anything, checked in order: Node, the service, the plugin's version,
+ * the connection to the account, where Claude Code runs, and what's waiting. Each a line; `fix`: the first thing to
+ * fix (null: nothing). Connected, what it found is sent to the service, for the Studio's setup guide to show.
+ */
+async function diagnose(server = DEFAULT_SERVER) {
+  server = server.replace(/\/$/, '')
+  const lines = [], fixes = []
+  const line = (ok, text, fix) => { lines.push(`${ok ? '✓' : '✗'} ${text}`); if (!ok && fix) fixes.push(fix) }
+  const node = process.versions.node
+  line(Number(node.split('.')[0]) >= 18, `Node ${node}${Number(node.split('.')[0]) >= 18 ? '' : ': too old, it needs 18 or later'}`, 'Install Node 18 or later (nodejs.org), then restart Claude Code')
+  let latest
+  try { latest = (await call(server, 'GET', '/api/plugin')).version ?? null; line(true, `The Ting service (${server}) answers`) }
+  // (It answered, if only to say no: an older service, with no plugin version to say.)
+  catch (e) { if (e.status) { latest = null; line(true, `The Ting service (${server}) answers`) } else line(false, `Can't reach the Ting service (${server})`, inCloud() ? `This Claude Code runs in the cloud and can't reach ${server}: allow that host in the environment's network settings, or run Claude Code on your own computer` : `Check this computer's internet connection (and any VPN or firewall), then try again`) }
+  const mine = pluginVersion()
+  if (mine && latest) line(!older(mine, latest), older(mine, latest) ? `The Ting plugin is ${mine}; ${latest} is out` : `The Ting plugin is up to date (${mine})`, 'Update the Ting plugin (in Claude Code: /plugin, then the ting marketplace, then Update), and restart Claude Code')
+  const token = tokenFor(server)
+  let worlds = null
+  if (!token) line(false, 'Claude Code isn\'t connected to your Ting account here', 'Connect it: run login, open the link it gives (signed in to the Studio) and allow it')
+  else if (latest !== undefined) {
+    try { worlds = await call(server, 'GET', '/api/drafts', { code: token }); line(true, `Connected to ${whoFor(server) ?? 'your Ting account'} (${worlds.length} world${worlds.length === 1 ? '' : 's'})`) }
+    catch (e) { line(false, `The connection to your Ting account isn't good any more`, 'Connect again: run login (it was disconnected in the Studio, or ran out)') }
+  }
+  if (inCloud()) lines.push(`· Claude Code is running in the cloud: it takes the Studio's requests only while this session is open`)
+  if (worlds?.length) {
+    let waiting = 0
+    for (const w of worlds.slice(0, 20)) {
+      try { waiting += (await call(server, 'GET', `/api/packs/${w.id}/requests`, { code: token })).requests.filter(r => r.status === 'waiting' && r.on !== 'ting').length } catch { /* that one's unreadable: skip it */ }
+    }
+    lines.push(waiting ? `· ${waiting} request${waiting === 1 ? '' : 's'} from the Studio waiting for Claude Code` : '· Nothing from the Studio waiting for Claude Code')
+    if (waiting && !fixes.length) fixes.push('Run /ting:studio here, not inside a world\'s folder, and leave it running: it takes them one by one')
+  }
+  const fix = fixes[0] ?? null
+  if (token && worlds) await call(server, 'POST', '/api/connected/doctor', { code: token, body: { ok: !fix, fix, lines } }).catch(() => {})
+  return { ok: !fix, fix, lines }
+}
+/** The doctor's findings, said: each line, then the one thing to do. */
+const diagnosis = d => [...d.lines, d.fix ? `The one thing to fix: ${d.fix}` : 'Nothing in the way.'].join('\n')
 
 /** An error a person can act on, from the service or from here. */
 class Problem extends Error {
@@ -85,7 +139,7 @@ async function call(server, method, route, { code, body, headers = {} } = {}) {
   try {
     res = await fetch(new URL(route, server), {
       method,
-      headers: { ...(code ? { Authorization: `Bearer ${code}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
+      headers: { ...tingHeaders(), ...(code ? { Authorization: `Bearer ${code}` } : {}), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
       body: body ? JSON.stringify(body) : undefined,
     })
   } catch {
@@ -147,8 +201,7 @@ const workingIn = folder => (!fs.existsSync(requestFile(folder)) && fs.existsSyn
 
 /** A world opened by its id, with the account Claude Code is connected to, into a folder (its id's, here, unless named). */
 async function openWith(server, id, folder, { kit = true } = {}) {
-  const token = tokenFor(server)
-  if (!token) throw new Problem('Claude Code isn\'t connected to your Ting account yet: run login (or open the world by its key)')
+  const token = authOf({ server })
   folder = folder ?? id
   const sync = { server, id }
   if (fs.existsSync(syncFile(folder))) {
@@ -177,7 +230,12 @@ async function studioForAccount(folder, { wait = 540 } = {}) {
     ;({ request } = await call(server, 'GET', `/api/requests/next?wait=${Math.min(50, left)}`, { code: token }))
   }
   const who = whoFor(server)
-  if (!request) return { ok: true, waiting: true, as: who, say: `Nothing asked in the Studio yet, for ${who ? `${who}'s worlds` : 'the Ting account connected here'}. Run studio again to keep waiting. (${SWITCH})` }
+  if (!request) {
+    // (Waited all this while for nothing: the doctor looks for what's in the way.)
+    const d = await diagnose(server).catch(() => null)
+    return { ok: true, waiting: true, as: who, ...(d ? { doctor: d } : {}), say: [`Nothing asked in the Studio yet, for ${who ? `${who}'s worlds` : 'the Ting account connected here'}. Run studio again to keep waiting. (${SWITCH})`,
+      ...(d && !d.ok ? [`Checked what might be in the way:`, diagnosis(d)] : [])].join('\n') }
+  }
   const where = path.join(folder, request.pack)
   const opened = await openWith(server, request.pack, where)
   fs.writeFileSync(requestFile(where), JSON.stringify(request, null, 2) + '\n')
@@ -241,40 +299,35 @@ const commands = {
     folder = folderFor(folder, id)
     if (fs.existsSync(packFile(folder))) throw new Problem(`${folder} already has a pack.json: start the new pack in another folder`)
     // (Connected to a Ting account: the world is that account's.)
-    const made = await call(server, 'POST', '/api/packs/new', { code: tokenFor(server), body: own ? { id, world, kind: 'world', map, title, by, invite } : { id, world, after, by, invite }, headers: own ? {} : tingHeaders() })
-    const pack = await call(server, 'GET', `/packs/${made.id}/pack.json?v=${made.version}`, { code: made.key })
-    take(folder, { server, id: made.id, code: made.key }, pack, made.version)
+    // (A world of your own is your account's: Claude Code connected to it. Ting's own story, Ting's key.)
+    const token = own ? authOf({ server }) : tokenFor(server)
+    if (own && !token) throw new Problem(NOT_CONNECTED)
+    const made = await call(server, 'POST', '/api/packs/new', { code: token, body: own ? { id, world, kind: 'world', map, title, by, invite } : { id, world, after, by, invite } })
+    const pack = await call(server, 'GET', `/packs/${made.id}/pack.json?v=${made.version}`, { code: token })
+    take(folder, { server, id: made.id }, pack, made.version)
     const files = await writeKit(server, world, folder, own, map)
-    return { ok: true, id: made.id, code: made.key, folder, version: made.version, kit: files,
-      say: `Started ${made.id} in ${folder}, with the kit for ${world} in ${path.join(folder, 'kit')}.\nIts code is ${made.key}: it opens your world anywhere, and anyone with it can change it, so keep it to yourself.` }
+    return { ok: true, id: made.id, folder, version: made.version, kit: files,
+      say: `Started ${made.id} in ${folder}, with the kit for ${world} in ${path.join(folder, 'kit')}. It's your account's: open it anywhere you're signed in.` }
   },
 
   async upload(folder, { server = DEFAULT_SERVER, invite } = {}) {
     if (fs.existsSync(syncFile(folder))) throw new Problem(`${folder} is already on the service: push to save a new version`)
     const { pack, text } = readPack(folder)
-    const made = await call(server, 'POST', '/api/packs', { body: { pack, invite } })
-    writeSync(folder, { server, id: made.id, code: made.key, version: made.version, hash: hash(text) })
-    return { ok: true, id: made.id, code: made.key, version: made.version, check: made.check,
-      say: `Uploaded ${made.id} as version ${made.version}. ${said(made.check)}\nIts code is ${made.key}: anyone with it can change the pack, so keep it to yourself.` }
+    const made = await call(server, 'POST', '/api/packs', { code: authOf({ server }), body: { pack, invite } })
+    writeSync(folder, { server, id: made.id, version: made.version, hash: hash(text) })
+    return { ok: true, id: made.id, version: made.version, check: made.check,
+      say: `Uploaded ${made.id} as version ${made.version}. ${said(made.check)}` }
   },
 
-  async open(code, folder, { server = DEFAULT_SERVER, kit = true } = {}) {
-    if (!code) throw new Problem('Open which world? Give its id (connected to your Ting account: login), or its key (ting-XXXX-…)')
-    // (A world's id, with the account Claude Code is connected to; or its key.)
-    if (!code.startsWith('ting-')) return openWith(server, code, folder, { kit })
-    const { id } = await call(server, 'GET', '/api/open', { code })
-    folder = folderFor(folder, id)
-    if (fs.existsSync(syncFile(folder))) {
-      const sync = readSync(folder)
-      if (sync.id !== id) throw new Problem(`${folder} holds ${sync.id}, not ${id}: open it into another folder`)
-      if (changedHere(folder, sync)) throw new Problem(`${folder} has changes that aren't on the service: push them, or pull --force`)
-    } else if (fs.existsSync(packFile(folder))) throw new Problem(`${folder} already has a pack.json: open it into another folder`)
-    const info = await call(server, 'GET', `/api/packs/${id}`, { code })
-    const pack = await call(server, 'GET', `/packs/${id}/pack.json?v=${info.latest}`, { code })
-    take(folder, { server, id, code }, pack, info.latest)
-    const files = kit ? await writeKit(server, pack.world, folder, pack.kind === 'world', pack.map) : 0
-    return { ok: true, id, folder, version: info.latest, title: pack.title, world: pack.world, kit: files,
-      say: `Opened ${pack.title} (${id}, version ${info.latest}) into ${folder}${files ? `, with the kit for ${pack.world} in ${path.join(folder, 'kit')}` : ''}` }
+  async open(id, folder, { server = DEFAULT_SERVER, kit = true } = {}) {
+    // (A world's old code: worlds open by their id now, with the account they're tied to.)
+    if (/^ting-[A-Z0-9]{4}-/.test(id ?? '')) throw new Problem("World codes don't open worlds any more: open it by its id, connected to the Ting account it's tied to (login). With no id, open lists your worlds.")
+    if (id) return openWith(server, id, folder, { kit })
+    // (No id: the worlds of the account connected here, to pick from.)
+    const worlds = (await call(server, 'GET', '/api/drafts', { code: authOf({ server }) })).filter(w => w.kind === 'world' || !w.team)
+    if (!worlds.length) return { ok: true, worlds: [], say: `There are no worlds on your account${whoFor(server) ? ` (${whoFor(server)})` : ''} yet: make one in the Studio (${server}/board), then open it here.` }
+    return { ok: true, worlds: worlds.map(w => ({ id: w.id, title: w.title ?? w.id })),
+      say: `Your worlds:\n${worlds.map(w => `  ${w.title ?? w.id} (${w.id})`).join('\n')}\nOpen one with: open <id>` }
   },
 
   /** What's here, checked and scripted by the service, without saving a version. */
@@ -388,8 +441,8 @@ const commands = {
   async play(folder) {
     const sync = readSync(folder)
     const site = sync.server.replace(/\/$/, '')
-    // (Its code goes after the #: the browser keeps it for this pack and never sends it; drafts are their makers'.)
-    const url = `${site}/studio/${sync.id}#code=${sync.code}`
+    // (Drafts are their makers': it opens for the account it's tied to, signed in to the Studio.)
+    const url = `${site}/studio/${sync.id}`
     return { ok: true, url, game: `${site}/play/${sync.id}`,
       say: `${url}\nYour latest saved version on its board in Ting Studio; Phone plays it beside the board (Chrome, Edge or Safari 26). Changes here show once they're saved; reload to see them.` }
   },
@@ -409,7 +462,10 @@ const commands = {
       const left = Math.max(1, Math.ceil((until - Date.now()) / 1000))
       ;({ request } = await call(sync.server, 'GET', `/api/packs/${sync.id}/requests/next?wait=${Math.min(50, left)}`, { code: authOf(sync) }))
     }
-    if (!request) return { ok: true, waiting: true, say: 'Nothing asked in the Studio yet. Run studio again to keep waiting.' }
+    if (!request) {
+      const d = await diagnose(sync.server).catch(() => null)
+      return { ok: true, waiting: true, ...(d ? { doctor: d } : {}), say: ['Nothing asked in the Studio yet. Run studio again to keep waiting.', ...(d && !d.ok ? ['Checked what might be in the way:', diagnosis(d)] : [])].join('\n') }
+    }
     const info = await call(sync.server, 'GET', `/api/packs/${sync.id}`, { code: authOf(sync) })
     if (info.latest !== sync.version) take(folder, sync, await call(sync.server, 'GET', `/packs/${sync.id}/pack.json?v=${info.latest}`, { code: authOf(sync) }), info.latest)
     fs.writeFileSync(requestFile(folder), JSON.stringify(request, null, 2) + '\n')
@@ -471,7 +527,10 @@ const commands = {
     await call(sync.server, 'POST', `/api/requests/${request.id}/done`, { code: authOf(sync), body: failed ? { ok: false, error: summary } : { ok: true, summary } })
     fs.rmSync(requestFile(folder))
     fs.rmSync(currentFile(root), { force: true })
-    return { ok: true, say: `Told the Studio: ${failed ? 'it stopped' : 'done'}${summary ? ` (${summary})` : ''}. Now run studio again, straight away, to take the next request: they may already have sent one.` }
+    // (It couldn't be done: the doctor looks for anything in the way here, in case that's why.)
+    const d = failed ? await diagnose(sync.server).catch(() => null) : null
+    return { ok: true, say: [`Told the Studio: ${failed ? 'it stopped' : 'done'}${summary ? ` (${summary})` : ''}. Now run studio again, straight away, to take the next request: they may already have sent one.`,
+      ...(d && !d.ok ? ['Checked what might be in the way here:', diagnosis(d)] : [])].join('\n') }
   },
 
   /**
@@ -505,6 +564,12 @@ const commands = {
     return { ok: false, say: `It wasn't allowed yet. Open ${server}/connect?code=${pending.code} and allow it, then run login --wait again (or login for a new code).` }
   },
 
+  /** What's in the way of working for the Studio, if anything, and the one thing to fix. */
+  async doctor({ server = DEFAULT_SERVER } = {}) {
+    const d = await diagnose(server)
+    return { ok: true, healthy: d.ok, fix: d.fix, lines: d.lines, say: diagnosis(d) }
+  },
+
   /** Disconnects Claude Code here (to disconnect it everywhere, use the Studio: your work, Claude Code). */
   async logout({ server = DEFAULT_SERVER } = {}) {
     server = server.replace(/\/$/, '')
@@ -513,11 +578,6 @@ const commands = {
     return { ok: true, say: gone ? `Disconnected here. (The Studio still lists it until you disconnect it there.)` : 'It wasn\'t connected here.' }
   },
 
-  async code(folder) {
-    const sync = readSync(folder)
-    if (!sync.code) throw new Problem('This world was opened with your Ting account: it has no key here (the Studio can make one, in its Settings)')
-    return { ok: true, code: sync.code, say: sync.code }
-  },
 }
 
 module.exports = { commands, Problem }
@@ -545,11 +605,13 @@ if (require.main === module) {
     publish: () => commands.publish(rest[0] ?? '.', { original: args.includes('--original') }),
     link: () => commands.link(rest[0] ?? '.'),
     play: () => commands.play(rest[0] ?? '.'),
-    code: () => commands.code(rest[0] ?? '.'),
-    studio: () => commands.studio(rest[0] ?? '.', { wait: wait ? Number(wait) : undefined }),
+    // (Stopped by something: the doctor looks for what's in the way, and says it with the error.)
+    studio: () => commands.studio(rest[0] ?? '.', { wait: wait ? Number(wait) : undefined })
+      .catch(async e => { const d = await diagnose().catch(() => null); if (d && !d.ok) e.message += `\n${diagnosis(d)}`; throw e }),
     // (`--wait` on its own: `opt` above takes it as studio's `--wait <seconds>`, so it's read from the command line.)
     login: () => commands.login({ wait: process.argv.includes('--wait'), again: process.argv.includes('--again') }),
     logout: () => commands.logout(),
+    doctor: () => commands.doctor(),
     progress: () => commands.progress(rest[0], rest.slice(1).join(' '), folderOpt ?? '.'),
     done: () => commands.done(rest.join(' '), folderOpt ?? '.', { failed: args.includes('--failed') }),
     note: () => commands.note(rest.join(' '), folderOpt ?? '.', { panel: panelOpt }),

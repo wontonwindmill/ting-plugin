@@ -11,6 +11,6 @@ In Claude Code:
 /plugin install ting@ting
 ```
 
-Then, in an empty folder, `/ting:new`. Start here: https://studio.tinglanguage.com/start. For now, Ting is invite-only.
+Then make a world in Ting Studio, and run `/ting:studio` in a folder for your worlds. Start here: https://studio.tinglanguage.com/start.
 
 The plugin itself, and what each command does: [ting/README.md](ting/README.md).

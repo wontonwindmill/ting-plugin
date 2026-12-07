@@ -5,17 +5,16 @@ own town, people and words, over one of Ting's settings (a mountain town or a ci
 Claude plans and writes it with you; Ting's service checks every version, keeps them all, and records the lines in
 the town's voices when you publish.
 
-You need Claude Code and Node 18 or later. There's no git and nothing else to install: your pack lives on the
-Ting service, and its code opens it in any folder.
+You need a computer with Claude Code, Node 18 or later, and a Ting account. There's no git and nothing else to
+install: your worlds live on the Ting service, and belong to your account.
 
 ## Start
 
-In an empty folder, in Claude Code:
-
-- `/ting:new` starts a world: Claude asks which setting and what it's about, and gives you its code. Keep the
-  code: it opens the world anywhere, and anyone with it can change it. For now, starting one needs an invite code
-  from Ting.
-- `/ting:open <code>` opens a world you (or someone working with you) started.
+- Make a world in Ting Studio (https://studio.tinglanguage.com): say what it's about, and Claude plans it.
+- `/ting:studio`, in a folder for your worlds, does what you ask on the board. The first time, it gives you a link to
+  allow it, signed in to the Studio: then Claude Code opens your worlds as you.
+- `/ting:open` lists your worlds by name and opens one here, to work on it in Claude Code.
+- `/ting:doctor` says what's in the way, if Claude Code isn't picking things up.
 
 ## Write
 
@@ -38,7 +37,8 @@ In an empty folder, in Claude Code:
 - `plan.md`: the plan, once there is one.
 - `kit/`: the setting, to read: its map, buildings, rooms and props, the example worlds, and how Ting's scenes are
   written (`kit/README.md`). Refreshed when you open the world.
-- `.ting/`: where the client keeps the code, the version you're on, and the last check and script.
+- `.ting/`: where the client keeps the world's id, the version you're on, and the last check and script. (The
+  connection to your account is kept in your home folder, `~/.ting/`, never in a world's folder.)
 
 The service is `https://studio.tinglanguage.com`; set `TING_SERVER` to use another (Ting's own development runs one at
 `http://localhost:8090`).

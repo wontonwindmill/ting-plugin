@@ -14,6 +14,7 @@ argument-hint: [folder]
    ```
 
 3. Give the person the link it prints, and tell them:
+   - It opens for the Ting account the world is tied to: sign in to the Studio with it if it asks.
    - It opens the world's board in Ting Studio: its days as rows of scenes. Open a scene to step through it, the
      game playing each step beside its lines; **Play** plays the world beside the board, and **Play from here** on a
      scene starts it there.

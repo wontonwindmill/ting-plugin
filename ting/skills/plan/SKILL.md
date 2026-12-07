@@ -9,8 +9,8 @@ A plan is cheap to change and written scenes aren't, so the problems this catche
 beat twice, a word taught and never used, a mechanic Ting doesn't have) are caught here. **Write no scenes and
 don't touch `pack.json`.** The output is `plan.md` in the world's folder, agreed with the person.
 
-Work in the world's folder (it has `pack.json`, `kit/` and `.ting/`). If there's no world yet, start one first
-(`/ting:new`).
+Work in the world's folder (it has `pack.json`, `kit/` and `.ting/`). If there's no world yet, the person makes one in
+Ting Studio (its start page), then `/ting:open` opens it here.
 
 **A world of its own** (`"kind": "world"` in `pack.json`, its setting's kit in `kit/setting/`): read
 `kit/writing-worlds.md` first. There's no story before it: the player knows nothing past their level on Day 0, so the word plan
