@@ -25,7 +25,7 @@ Start from the facts sheet. Then note every fact the story states, with its id: 
 - **Who and where:** a scene whose giver isn't who opens it (the "!" goes over the giver, so the player goes to the wrong person), or someone speaking on a map they aren't on (`check` holds these; report any it misses).
 - **Characters:** acting against who they've been, with no reason given; someone repeating a worry they already got past; a character who vanishes.
 - **The premise:** a line that breaks what the world is about (if the story is that only this workshop can make the tins, nobody says "any factory could make a thousand").
-- **Across days:** the same beat on two days (two check-ins with the same steps and lines), the same fact winning two encounters, choices made early never felt later.
+- **Across days:** the same beat on two days (two check-ins with the same steps and lines), the same fact winning two encounters, two acted scenes that turn on the same doing (counting out both times), choices made early never felt later, a morning with nothing in it from the day before (what the player got right or wrong yesterday should show).
 - **The last guest with a new name:** a guest whose problem is the same type as an earlier guest's (two hungry guests asking where to eat; two check-ins that are a key, a 有/没有 answer, pay and bed). Name both, and say what would make the later one their own (a misheard booking, two wanting one room, a complaint, a guest who speaks only the language, someone who pays the wrong amount). Count it `repeat`.
 
 ## Report

@@ -1,7 +1,7 @@
 {
   "name": "ting",
   "displayName": "Ting",
-  "version": "0.9.0",
+  "version": "0.11.0",
   "description": "Write story packs for Ting's language-learning towns: open your worlds by name, plan them, write them, check them and publish them, with no git.",
   "author": { "name": "Ting" },
   "keywords": ["ting", "language learning", "stories", "creator"]

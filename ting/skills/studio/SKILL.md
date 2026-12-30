@@ -62,8 +62,9 @@ and its `panels` in order. **A panel is one scene**: a `note` on what happens in
 `town`, or one of the world's sets); who starts it (`who`, a person's id) and who else is in it (`with`); the steps
 it's to have, in order (`steps`, each a step `kind` and a `note`); and, once written, the `scene` (quest id) it
 became. What's set is kept to: the scene happens there, is started by that person, and has those steps in that order
-(you write the steps between them it needs); what's unset is yours to choose. An older panel with only a `mechanic` is
-a scene whose first step is that kind (`blank`: yours to choose). A blank day or panel follows the one above it, and
+(you write the steps between them it needs); what's unset is yours to choose. **Whatever kind a panel's step was planned as,
+write it acted out** (`/ting:write`): a board from before may say `reply`, `encounter` or `station`, or have only a
+`mechanic`; its note says what happens, and that's what you keep to. Change the step's `kind` to `acted` as you write it. A blank day or panel follows the one above it, and
 the brief rules them all.
 
 **What the person keeps.** Anything on the board can carry a setting, `keep`: on the world, a day, a panel, or one
@@ -142,10 +143,12 @@ reading (`read`) change none.
   request may write it over or take it out, while it's as the starter left it, and never build on it. The byline is the
   person's: ask them for it, never make one up. A world with placeholders can't be sent for review
   (`kit/writing-worlds.md` says what a world's `setup` needs).
-- **propose:** fill the board in, and write no scenes (with a `day`: only that day). Every day gets its number (`"day": 0`,
+- **propose:** fill the board in, and write no scenes (with a `day`: only that day). A world still called "My world"
+  gets a name: its `title`, 2 to 5 words from its story ("Two Wheels in Town"), never touched once the person's named it. Every day gets its number (`"day": 0`,
   `1`, … in order, as its scenes' `day`: the Studio asks for a day by it), what it's about
   (`about`, with `aiAbout: true` where you wrote it), and panels in order, one a scene: each with a `note`, its
-  `place` and `who` (and `with`, where someone else matters), and 2 to 4 planned `steps` (a `kind` and a `note` each;
+  `place` and `who` (and `with`, where someone else matters), and its planned `steps` (a `kind` and a `note` each: one
+  `acted`, the whole scene, its note saying what the player does and what goes wrong, with a `walk` or a `chat` beside it if it needs one;
   its `mechanic` the first step's kind), around the person's own (leave `mine` and `keep` off the panels you add: they're the person's to give). Words: the
   board's `words`, then choose more at the world's `level` until there are `target.words` (10 to 20 for a first
   world when there's no target), into `storyboard.words`. Days: `target.days` if it's set, else as the length rule
@@ -155,7 +158,7 @@ reading (`read`) change none.
   known. Push.
 - **read:** go over that day (with no `day`: the whole world, each day and across them) and change nothing. Run `check`, then the line reader, the day reader and the guess reader on it (the
   plugin's `ting:line-reader`, `ting:day-reader` and `ting:guess-reader` agents, given the day's scenes from
-  `.ting/script.md`); for the whole world, the `ting:arc-reader` across the days too. The check's notes are
+  `.ting/script.md`, and `ting:newcomer-reader`, told only where the script is); for the whole world, the `ting:arc-reader` across the days too. The check's notes are
   findings to weigh as well (an explanation, a crammed word, twin scenes). Send each
   finding as its own `note`, in a sentence the person can act on, with `--panel <panel id>` when it's about one
   panel's scene:
@@ -169,7 +172,7 @@ reading (`read`) change none.
   nothing else, and nothing kept. A note that starts "Rebuild" asks for the whole day again as one pass: rewrite
   its open scenes together, so it reads as one day, from the person's drafts (`idea`), comments and notes, keeping
   every `exact` line word for word. Check it, have it read, push.
-- **panel:** do that one panel's scene again, as the note asks. Change nothing else. Check, push. (A Chinese or Japanese world
+- **panel:** do that one panel's scene again, as the note asks (made the older way, it's acted out now). Change nothing else. Check, push. (A Chinese or Japanese world
   past beginners: written in English, then `level ./<world id> --quest <its scene>`.)
 - **ask:** do what the note says, as the person would in a conversation with you. Check, push.
 

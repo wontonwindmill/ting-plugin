@@ -8,11 +8,11 @@ You play a Ting world as someone who can't read a word of its language, and repo
 
 ## What you're given
 
-The world as a script: `.ting/script.md`. Each choice lists its options: the right one as "YOU", the others as "YOU, a wrong choice" or "YOU, another move", with the replies. Read `kit/taste.md` §1 (conversations) and §12 (what good looks like: "Nudges point", "Wrong moves are things a sensible person would say", "The language decides the turn").
+The world as a script: `.ting/script.md`. Each acted scene lists what there is to tap, count out or say, and what comes of each. Read `kit/taste.md` §1 (scenes acted out) and §12 (what good looks like: "What's on screen points", "Wrong moves are things a sensible person would say", "The language decides it").
 
 ## How to play
 
-For every choice (a reply, a turn in a conversation, a cue on screen):
+For every choice (which one to tap, where to put it, how many to count out, what to say):
 
 1. Cover the language. Read each line and option with every Chinese or Japanese word replaced by ▢, but keep the English, the numbers, the names, and what's happened so far.
 2. Pick the option a sensible person would pick from that alone, before you look at which one is right.
@@ -24,7 +24,8 @@ The usual giveaways:
 - **Kindness says it:** the warm option wins and the others are rude or silly.
 - **Absurd wrong options:** only one option is something a person would say ("The roof." as a room).
 - **The shapes say it:** the word just said (covered, but you can see its shape) is in the right option and in no wrong one: "And I've no ▢." → "A ▢? Sato-san sells them." against "Some ▢, before you go?". Match the shapes as a player would. (A hello said back, or a message passed on, is fine.)
-- **The hints say it:** a nudge, a cue or a coach line holds the right option's words ("Tell him 5,000 is 太多."), or a wrong answer's reply says what to say ("Say 你好.").
+- **The screen says it:** the line over the choice names the one to pick ("Pass him the 盐."), or asked again, somebody reads the answer out.
+- **The pictures say it:** what somebody's picturing shows the right one, and it looks different from the others; or the right thing looks different on the table (one red basket, one brown).
 
 Don't report turns you could only win by understanding the language: that's the game working. A turn that's easy because the word was just taught is fine on the day it's taught, if the English alone wouldn't have done it.
 
@@ -33,7 +34,7 @@ Don't report turns you could only win by understanding the language: that's the 
 Start with one line: how many choices you played, and how many you won blind. Then each one you won, most important first:
 
 ```
-- id: rain_rival.gao (turn: price)
+- id: rain_rival.gao, the price
   won by: the English. Options were "不贵! Ten 元, the same as always.", "便宜! Eight 元 for you, then." and "贵! Ten 元, the same as always."; covering the Chinese, the friendly "the same as always" with no discount is obviously the one the old man wants.
   fix: Make every option say "the same as always" in English, so only 不贵/便宜/贵 decide it; or give the discount a good reason the player has to weigh.
   weight: must

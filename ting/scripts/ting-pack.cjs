@@ -181,8 +181,8 @@ const tingHeaders = () => (process.env.TING_ADMIN_KEY ? { 'X-Ting-Admin': proces
  * The setting's kit, for a world of your own (`own`), written into the folder's kit/ (replacing what was there: it's
  * the service's, not yours). Not `own`: the kit for writing into a town's own story, which is Ting's only.
  */
-async function writeKit(server, world, folder, own = false, map) {
-  const { files } = await call(server, 'GET', `/api/worlds/${encodeURIComponent(world)}/kit${own ? `?for=world${map ? `&map=${encodeURIComponent(map)}` : ''}` : ''}`, { headers: own ? {} : tingHeaders() })
+async function writeKit(server, world, folder, own = false, map, older = false) {
+  const { files } = await call(server, 'GET', `/api/worlds/${encodeURIComponent(world)}/kit${own ? `?for=world${map ? `&map=${encodeURIComponent(map)}` : ''}${older ? '&older=1' : ''}` : ''}`, { headers: own ? {} : tingHeaders() })
   const dir = path.join(folder, 'kit')
   fs.rmSync(dir, { recursive: true, force: true })
   for (const [name, text] of Object.entries(files)) {
@@ -193,6 +193,8 @@ async function writeKit(server, world, folder, own = false, map) {
   }
   return Object.keys(files).length
 }
+/** Whether a world has scenes from before scenes were acted out: its kit says how those are written too. */
+const hasOlder = pack => (pack.quests ?? []).some(q => (q.steps ?? []).some(st => !['acted', 'chat', 'walk', 'scene'].includes(st.kind)))
 /** The request being worked on, from the Studio (`studio` keeps it). */
 const requestFile = folder => path.join(folder, '.ting', 'request.json')
 /** Waiting for any of an account's worlds: which world's folder the request being worked on is in. */
@@ -214,7 +216,7 @@ async function openWith(server, id, folder, { kit = true } = {}) {
   if (!info.mine) throw new Problem(`${id} isn't one of your worlds`)
   const pack = await call(server, 'GET', `/packs/${id}/pack.json?v=${info.latest}`, { code: token })
   take(folder, sync, pack, info.latest)
-  const files = kit && !fs.existsSync(path.join(folder, 'kit')) ? await writeKit(server, pack.world, folder, pack.kind === 'world', pack.map) : 0
+  const files = kit && !fs.existsSync(path.join(folder, 'kit')) ? await writeKit(server, pack.world, folder, pack.kind === 'world', pack.map, hasOlder(pack)) : 0
   return { ok: true, id, folder, version: info.latest, title: pack.title, world: pack.world, kit: files,
     say: `Opened ${pack.title} (${id}, version ${info.latest}) into ${folder}${files ? `, with its kit` : ''}` }
 }
@@ -255,7 +257,7 @@ const ASKS = {
     : 'write the storyboard: a scene for each panel with no scene yet, one panel one scene, kept to its place, who and planned steps; and set each panel\'s scene.'),
   propose: r => (r.day != null
     ? `fill in Day ${r.day}: what that day is about and its panels, around the person's own, writing no scenes${r.note ? ` (and: "${r.note}")` : ''}.`
-    : `fill in the storyboard: its days and panels (one a scene: where, who, and its planned steps) from its description, its level and its target${r.note ? ` (and: "${r.note}")` : ''}, writing no scenes.`),
+    : `fill in the storyboard: its days and panels (one a scene: where, who, and its planned steps) from its description, its level and its target${r.note ? ` (and: "${r.note}")` : ''}, writing no scenes; and if the world is still called "My world", name it (its \`title\`: 2 to 5 words, from its story).`),
   panel: r => `do panel ${r.panel} again: "${r.note}".`,
   ask: r => `"${r.note}"`,
   read: r => (r.day != null
@@ -270,7 +272,7 @@ const FIRST = r => (r.askFirst ? '\nBrief the person first: before changing anyt
 const said = check => (check.ok ? 'Ready to play.' : `Not ready: ${check.problems.length} problem${check.problems.length === 1 ? '' : 's'}`)
 const listed = check => [said(check), ...check.problems.map(p => `  ✗ ${p}`), ...(check.holds ?? []).map(h => `  ○ before it goes out: ${h}`), ...(check.notes ?? []).map(n => `  · ${n}`),
   ...(check.guessing ?? []).map(g => `  ${g.ok ? '·' : '✗'} ${g.quest}: ${g.reached === false ? "can't be reached" : `guessing at random does well ${g.topPercent}% of the time (under 20%)`}`),
-  ...(check.pieces?.length ? ['Pieces, day by day (what each day turns on, then everything it uses):', ...check.pieces.map(d => `  Day ${d.day}: ${d.main ?? 'nothing yet'}${d.pieces.length ? ` (${d.pieces.join(', ')})` : ''}`)] : [])].join('\n')
+  ...(check.pieces?.length ? ['What the player does, day by day and scene by scene:', ...check.pieces.flatMap(d => [`  Day ${d.day}: ${d.main ?? 'nothing yet'}${d.pieces.length ? ` (${d.pieces.join(', ')})` : ''}`, ...(d.scenes ?? []).map(s => `    ${s.scene}: ${s.done.join(', ') || 'nothing to do in it'}`)])] : [])].join('\n')
 
 const commands = {
   async worlds({ server = DEFAULT_SERVER } = {}) {
@@ -279,15 +281,17 @@ const commands = {
   },
 
   async kit(world, folder = '.', { server = DEFAULT_SERVER, own = true, map } = {}) {
+    let older = false
     if (!world) {
       const sync = readSync(folder)
       const { pack } = readPack(folder)
       world = pack.world
       own = pack.kind === 'world'
       map = pack.map
+      older = hasOlder(pack)
       server = sync.server
     }
-    const n = await writeKit(server, world, folder, own, map)
+    const n = await writeKit(server, world, folder, own, map, older)
     return { ok: true, world, files: n, say: `Wrote the kit for ${world} into ${path.join(folder, 'kit')} (${n} files; start with kit/README.md)` }
   },
 
